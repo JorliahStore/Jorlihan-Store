@@ -1,0 +1,1 @@
+Las imágenes del catálogo usan URLs de demostración de Unsplash. Puedes reemplazarlas por imágenes locales.

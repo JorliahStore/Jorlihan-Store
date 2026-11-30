@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <meta name="description" content="UrbanStyle - tienda de ropa urbana" />
+    <title>UrbanStyle | Tienda de ropa</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div id="toast" class="toast"></div>
+
+    <header class="site-header">
+      <div class="topbar">
+        🚚 Envío gratis sobre $60.000 · Cambios hasta 30 días
+      </div>
+      <div class="nav">
+        <button
+          class="icon-btn mobile-menu"
+          id="mobileMenuBtn"
+          aria-label="Abrir menú"
+        >
+          ☰
+        </button>
+        <a class="brand" href="index.html">URBAN<span>STYLE</span></a>
+        <nav id="mainNav">
+          <a href="#catalogo">Tienda</a>
+          <a href="#novedades">Novedades</a>
+          <a href="#ofertas">Ofertas</a>
+        </nav>
+        <div class="nav-actions">
+          <button class="icon-btn" id="searchBtn" aria-label="Buscar">Busqueda ⌕</button>
+          <button class="icon-btn" id="favoritesBtn" aria-label="Favoritos">
+            Favorito ♡ <b id="favCount">0</b>
+          </button>
+          <button class="icon-btn" id="loginBtn" aria-label="Cuenta">Login ♙</button>
+          <button class="cart-btn" id="cartBtn">
+            Carro 🛒 <span id="cartCount">0</span>
+          </button>
+        </div>
+      </div>
+      <div class="searchbar hidden" id="searchbar">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Busca poleras, jeans, chaquetas..."
+        />
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="novedades">
+        <div class="hero-content">
+          <p class="eyebrow">NUEVA COLECCIÓN 2026</p>
+          <h1>Tu estilo.<br /><span>Tu identidad.</span></h1>
+          <p>
+            Ropa urbana para todos los días. Diseños modernos, cómodos y con
+            personalidad.
+          </p>
+          <a class="btn btn-light" href="#catalogo">Comprar ahora</a>
+        </div>
+      </section>
+
+      <section class="benefits">
+        <article>
+          🚚
+          <div><strong>Envíos rápidos</strong><small>A todo Chile</small></div>
+        </article>
+        <article>
+          🔒
+          <div><strong>Compra segura</strong><small>Pago protegido</small></div>
+        </article>
+        <article>
+          ↩️
+          <div>
+            <strong>Cambios fáciles</strong><small>Hasta 30 días</small>
+          </div>
+        </article>
+        <article>
+          💬
+          <div><strong>Atención</strong><small>Te ayudamos</small></div>
+        </article>
+      </section>
+
+      <section class="section" id="catalogo">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">COLECCIÓN</p>
+            <h2>Descubre nuestros productos</h2>
+          </div>
+          <span id="resultCount"></span>
+        </div>
+
+        <div class="filters">
+          <input
+            id="catalogSearch"
+            type="search"
+            placeholder="Buscar producto..."
+          />
+          <select id="categoryFilter">
+            <option value="todos">Todas las categorías</option>
+            <option value="poleras">Poleras</option>
+            <option value="pantalones">Pantalones</option>
+            <option value="chaquetas">Chaquetas</option>
+            <option value="zapatillas">Zapatillas</option>
+            <option value="accesorios">Accesorios</option>
+          </select>
+          <select id="sortFilter">
+            <option value="featured">Destacados</option>
+            <option value="priceAsc">Precio: menor a mayor</option>
+            <option value="priceDesc">Precio: mayor a menor</option>
+            <option value="name">Nombre A-Z</option>
+          </select>
+        </div>
+
+        <div class="chips">
+          <button class="chip active" data-cat="todos">Todos</button>
+          <button class="chip" data-cat="poleras">Poleras</button>
+          <button class="chip" data-cat="pantalones">Pantalones</button>
+          <button class="chip" data-cat="chaquetas">Chaquetas</button>
+          <button class="chip" data-cat="zapatillas">Zapatillas</button>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </section>
+
+      <section class="promo" id="ofertas">
+        <div>
+          <p class="eyebrow">OFERTA DE LANZAMIENTO</p>
+          <h2>15% de descuento</h2>
+          <p>Usa el cupón <strong>URBAN15</strong> en tu carrito.</p>
+        </div>
+        <button class="btn btn-dark" id="copyCoupon">Copiar cupón</button>
+      </section>
+
+      <section class="newsletter">
+        <p class="eyebrow">ÚNETE</p>
+        <h2>Recibe novedades y ofertas</h2>
+        <form id="newsletterForm">
+          <input type="email" required placeholder="Tu correo electrónico" />
+          <button class="btn btn-dark">Suscribirme</button>
+        </form>
+      </section>
+    </main>
+
+    <aside class="drawer" id="cartDrawer">
+      <div class="drawer-head">
+        <h2>Tu carrito</h2>
+        <button class="icon-btn" data-close="cartDrawer">✕</button>
+      </div>
+      <div id="cartItems" class="drawer-body"></div>
+      <div class="cart-summary">
+        <div><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
+        <div><span>Descuento</span><strong id="cartDiscount">-$0</strong></div>
+        <div><span>Envío</span><strong id="cartShipping">$0</strong></div>
+        <div class="grand">
+          <span>Total</span><strong id="cartTotal">$0</strong>
+        </div>
+        <div class="coupon">
+          <input id="couponInput" placeholder="Código de descuento" /><button
+            id="applyCoupon"
+          >
+            Aplicar
+          </button>
+        </div>
+        <button class="btn btn-dark full" id="checkoutBtn">Ir a pagar</button>
+      </div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+
+    <div class="modal" id="authModal">
+      <div class="modal-card">
+        <button class="modal-close" data-close="authModal">✕</button>
+        <div class="auth-tabs">
+          <button class="active" data-auth="login">Iniciar sesión</button
+          ><button data-auth="register">Crear cuenta</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+          <h2>Bienvenido</h2>
+          <input type="email" id="loginEmail" required placeholder="Correo" />
+          <input
+            type="password"
+            id="loginPassword"
+            required
+            placeholder="Contraseña"
+          />
+          <button class="btn btn-dark full">Iniciar sesión</button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+          <h2>Crea tu cuenta</h2>
+          <input type="text" id="regName" required placeholder="Nombre" />
+          <input type="email" id="regEmail" required placeholder="Correo" />
+          <input
+            type="password"
+            id="regPassword"
+            minlength="6"
+            required
+            placeholder="Contraseña (mín. 6)"
+          />
+          <button class="btn btn-dark full">Registrarme</button>
+        </form>
+        <p class="demo-note">
+          Demo local: los datos se guardan solamente en este navegador.
+        </p>
+      </div>
+    </div>
+
+    <div class="modal" id="checkoutModal">
+      <div class="modal-card checkout-card">
+        <button class="modal-close" data-close="checkoutModal">✕</button>
+        <p class="eyebrow">CHECKOUT</p>
+        <h2>Finalizar compra</h2>
+        <div id="checkoutSummary"></div>
+        <form id="checkoutForm">
+          <h3>Datos de entrega</h3>
+          <div class="two-col">
+            <input
+              required
+              id="buyerName"
+              placeholder="Nombre completo"
+            /><input required id="buyerPhone" placeholder="Teléfono" />
+          </div>
+          <input required id="buyerAddress" placeholder="Dirección" />
+          <div class="two-col">
+            <input
+              required
+              id="buyerCity"
+              placeholder="Comuna / ciudad"
+            /><input
+              required
+              id="buyerEmail"
+              type="email"
+              placeholder="Correo"
+            />
+          </div>
+          <h3>Pago (demo)</h3>
+          <select id="paymentMethod">
+            <option>Tarjeta de crédito/débito</option>
+            <option>Transferencia bancaria</option>
+            <option>Webpay (simulado)</option>
+          </select>
+          <div class="two-col">
+            <input
+              required
+              id="cardNumber"
+              inputmode="numeric"
+              placeholder="Número de tarjeta"
+            /><input required id="cardExpiry" placeholder="MM/AA" />
+          </div>
+          <div class="two-col">
+            <input
+              required
+              id="cardName"
+              placeholder="Nombre en la tarjeta"
+            /><input
+              required
+              id="cardCvv"
+              inputmode="numeric"
+              placeholder="CVV"
+            />
+          </div>
+          <button class="btn btn-dark full">Confirmar pedido</button>
+        </form>
+        <p class="security">🔒 Esta demostración no procesa pagos reales.</p>
+      </div>
+    </div>
+
+    <div class="modal" id="favoritesModal">
+      <div class="modal-card">
+        <button class="modal-close" data-close="favoritesModal">✕</button>
+        <p class="eyebrow">TU LISTA</p>
+        <h2>Favoritos</h2>
+        <div id="favoriteItems" class="favorite-list"></div>
+      </div>
+    </div>
+
+    <footer>
+      <div>
+        <a class="brand" href="index.html">URBAN<span>STYLE</span></a>
+        <p>Moda urbana con identidad.</p>
+      </div>
+      <div>
+        <h4>Ayuda</h4>
+        <a href="#">Despachos</a><a href="#">Cambios y devoluciones</a
+        ><a href="#">Preguntas frecuentes</a>
+      </div>
+      <div>
+        <h4>Contacto</h4>
+        <p>contacto@urbanstyle.cl</p>
+        <p>+56 9 1234 5678</p>
+      </div>
+      <div>
+        <h4>Síguenos</h4>
+        <p>Instagram · TikTok · Facebook</p>
+      </div>
+    </footer>
+    <div class="copyright">
+      © 2026 UrbanStyle · Proyecto frontend HTML + CSS + JavaScript
+    </div>
+
+    <!-- WHATSAPP FLOTANTE -->
+    <a
+      class="whatsapp-float"
+      href="https://wa.me/56912345678?text=Hola%20UrbanStyle,%20quiero%20consultar%20por%20un%20producto."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Contactar por WhatsApp"
+      title="Hablar por WhatsApp"
+    >
+      <i class="fa-brands fa-whatsapp whatsapp-icon"></i>
+    </a>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>
