@@ -369,6 +369,36 @@ footer {
 footer h4 {
   margin-bottom: 12px;
 }
+footer > div:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/*footer .brand {
+  flex-direction: column;
+  color: #c9a227;
+  line-height: 1;
+}*/
+footer .brand span {
+  font-size: 13px;
+  letter-spacing: 3px;
+  margin-top: 5px;
+}
+.footer-brand-text {
+  font-size: 15px;
+  color: #aaa;
+  margin-top: 8px;
+  transform: translateY(-50px);
+}
+
+.footer-brand-icon {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: -40px;
+  transform: translateY(-50px);
+}
 footer a,
 footer p {
   display: block;
