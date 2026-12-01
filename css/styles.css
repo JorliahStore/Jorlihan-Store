@@ -386,10 +386,11 @@ footer .brand span {
   margin-top: 5px;
 }
 .footer-brand-text {
-  font-size: 13px;
+  font-size: 15px;
   color: #aaa;
-  margin: 12px 0 0;
+  margin: 0px;
   text-align: center;
+
 }
 
 .footer-brand-icon {
@@ -398,7 +399,7 @@ footer .brand span {
   height: 150px;
   object-fit: cover;
   border-radius: 8px;
-  margin: 0;
+  margin: -28px;
 }
 footer a,
 footer p {
