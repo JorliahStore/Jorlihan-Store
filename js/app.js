@@ -223,10 +223,15 @@ function removeCart(key) {
   renderCart();
 }
 
-function totals() {
+function totals(deliveryMethod) {
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = coupon === "URBAN15" ? Math.round(subtotal * 0.15) : 0;
-  const shipping = subtotal - discount >= 60000 ? 0 : subtotal ? 3990 : 0;
+  const discount = coupon === "JORLIHAN40" ? Math.round(subtotal * 0.15) : 0;
+  const shipping =
+    deliveryMethod === "delivery" &&
+    subtotal > 0 &&
+    subtotal - discount < 60000
+      ? 3990
+      : 0;
   return {
     subtotal,
     discount,
@@ -246,18 +251,15 @@ function renderCart() {
         .join("")
     : "<p>Tu carrito está vacío.</p>";
   const t = totals();
-  ["cartSubtotal", "cartDiscount", "cartShipping", "cartTotal"].forEach(
-    (id, idx) => {
-      const e = document.getElementById(id);
-      if (e)
-        e.textContent = [
-          money(t.subtotal),
-          "-" + money(t.discount),
-          t.shipping ? money(t.shipping) : "Gratis",
-          money(t.total),
-        ][idx];
-    },
-  );
+  ["cartSubtotal", "cartDiscount", "cartTotal"].forEach((id, idx) => {
+    const e = document.getElementById(id);
+    if (e)
+      e.textContent = [
+        money(t.subtotal),
+        "-" + money(t.discount),
+        money(t.total),
+      ][idx];
+  });
 }
 function openDrawer() {
   document.getElementById("cartDrawer")?.classList.add("open");
@@ -370,8 +372,30 @@ function initDetail() {
 function checkoutSummary() {
   const e = document.getElementById("checkoutSummary");
   if (!e) return;
-  const t = totals();
-  e.innerHTML = `<div class="checkout-summary">${cart.map((i) => `<div class="checkout-line"><span>${i.name} × ${i.qty}</span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}<hr><div class="checkout-line"><span>Total</span><strong>${money(t.total)}</strong></div></div>`;
+  const deliveryMethod =
+    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
+    "delivery";
+  const t = totals(deliveryMethod);
+  const deliveryLabel =
+    deliveryMethod === "pickup" ? "Retiro en tienda" : "Envío a domicilio";
+  e.innerHTML = `<div class="checkout-summary">${cart.map((i) => `<div class="checkout-line"><span>${i.name} × ${i.qty}</span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}<hr><div class="checkout-line"><span>${deliveryLabel}</span><strong>${t.shipping ? money(t.shipping) : "Gratis"}</strong></div><div class="checkout-line"><span>Total</span><strong>${money(t.total)}</strong></div></div>`;
+}
+
+function updateDeliveryOptions() {
+  const deliveryMethod =
+    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
+    "delivery";
+  const isPickup = deliveryMethod === "pickup";
+  const deliveryFields = document.getElementById("deliveryFields");
+  const pickupNote = document.getElementById("pickupNote");
+
+  deliveryFields?.classList.toggle("hidden", isPickup);
+  pickupNote?.classList.toggle("hidden", !isPickup);
+  ["buyerAddress", "buyerCity"].forEach((id) => {
+    const field = document.getElementById(id);
+    if (field) field.required = !isPickup;
+  });
+  checkoutSummary();
 }
 
 document.addEventListener("click", (e) => {
@@ -402,7 +426,7 @@ document
   );
 document.getElementById("applyCoupon")?.addEventListener("click", () => {
   const val = document.getElementById("couponInput").value.trim().toUpperCase();
-  if (val === "URBAN15") {
+  if (val === "JORLIHAN40") {
     coupon = val;
     save();
     renderCart();
@@ -411,12 +435,17 @@ document.getElementById("applyCoupon")?.addEventListener("click", () => {
 });
 document.getElementById("checkoutBtn")?.addEventListener("click", () => {
   if (!cart.length) return toast("Agrega productos antes de pagar");
-  checkoutSummary();
+  updateDeliveryOptions();
   openModal("checkoutModal");
 });
+document
+  .querySelectorAll('input[name="deliveryMethod"]')
+  .forEach((input) =>
+    input.addEventListener("change", updateDeliveryOptions),
+  );
 document.getElementById("copyCoupon")?.addEventListener("click", () => {
-  navigator.clipboard?.writeText("URBAN15");
-  toast("Cupón URBAN15 copiado");
+  navigator.clipboard?.writeText("jorlihan40");
+  toast("Cupón jorlihan40 copiado");
 });
 document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -466,15 +495,23 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
 document.getElementById("checkoutForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   const order = "URB-" + Date.now().toString().slice(-8);
+  const deliveryMethod =
+    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
+    "delivery";
+  const deliveryLabel =
+    deliveryMethod === "pickup" ? "retiro en tienda" : "envío a domicilio";
   cart = [];
   coupon = "";
   save();
   updateCounts();
   renderCart();
   closeModal("checkoutModal");
-  toast(`Pedido ${order} confirmado (demo)`);
+  toast(`Pedido ${order} confirmado: ${deliveryLabel} (demo)`);
   setTimeout(
-    () => alert(`Compra simulada realizada. Número de pedido: ${order}`),
+    () =>
+      alert(
+        `Compra simulada realizada. Número de pedido: ${order}. Modalidad: ${deliveryLabel}.`,
+      ),
     300,
   );
 });

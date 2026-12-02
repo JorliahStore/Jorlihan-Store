@@ -132,7 +132,7 @@
         <div>
           <p class="eyebrow">OFERTA DE LANZAMIENTO</p>
           <h2>15% de descuento</h2>
-          <p>Usa el cupón <strong>jorlihanstore40</strong> en tu carrito.</p>
+          <p>Usa el cupón <strong>jorlihan40</strong> en tu carrito.</p>
         </div>
         <button class="btn btn-dark" id="copyCoupon">Copiar cupón</button>
       </section>
@@ -156,7 +156,6 @@
       <div class="cart-summary">
         <div><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
         <div><span>Descuento</span><strong id="cartDiscount">-$0</strong></div>
-        <div><span>Envío</span><strong id="cartShipping">$0</strong></div>
         <div class="grand">
           <span>Total</span><strong id="cartTotal">$0</strong>
         </div>
@@ -224,19 +223,41 @@
               placeholder="Nombre completo"
             /><input required id="buyerPhone" placeholder="Teléfono" />
           </div>
-          <input required id="buyerAddress" placeholder="Dirección" />
-          <div class="two-col">
-            <input
-              required
-              id="buyerCity"
-              placeholder="Comuna / ciudad"
-            /><input
-              required
-              id="buyerEmail"
-              type="email"
-              placeholder="Correo"
-            />
+          <fieldset class="delivery-options">
+            <legend>¿Cómo quieres recibir tu pedido?</legend>
+            <label class="delivery-option">
+              <input
+                type="radio"
+                name="deliveryMethod"
+                value="delivery"
+                checked
+              />
+              <span>
+                <strong>Envío a domicilio</strong>
+                <small>Lo llevamos a tu dirección</small>
+              </span>
+            </label>
+            <label class="delivery-option">
+              <input type="radio" name="deliveryMethod" value="pickup" />
+              <span>
+                <strong>Retiro en tienda</strong>
+                <small>Te contactaremos para coordinar el retiro</small>
+              </span>
+            </label>
+          </fieldset>
+          <div class="delivery-fields" id="deliveryFields">
+            <input required id="buyerAddress" placeholder="Dirección" />
+            <input required id="buyerCity" placeholder="Comuna / ciudad" />
           </div>
+          <p class="pickup-note hidden" id="pickupNote">
+            Te contactaremos para coordinar el retiro en tienda.
+          </p>
+          <input
+            required
+            id="buyerEmail"
+            type="email"
+            placeholder="Correo"
+          />
           <h3>Pago (demo)</h3>
           <select id="paymentMethod">
             <option>Tarjeta de crédito/débito</option>
