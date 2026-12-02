@@ -117,14 +117,13 @@ const products = [
 
 let cart = JSON.parse(localStorage.getItem("urban_cart") || "[]");
 let favorites = JSON.parse(localStorage.getItem("urban_favorites") || "[]");
-let coupon = localStorage.getItem("urban_coupon") || "";
+let coupon = "";
 let currentUser = JSON.parse(localStorage.getItem("urban_user") || "null");
 
 const money = (n) => "$" + Number(n).toLocaleString("es-CL");
 const save = () => {
   localStorage.setItem("urban_cart", JSON.stringify(cart));
   localStorage.setItem("urban_favorites", JSON.stringify(favorites));
-  localStorage.setItem("urban_coupon", coupon);
 };
 
 function toast(msg) {
@@ -205,6 +204,7 @@ function addToCart(id, size, color, qty = 1) {
   save();
   updateCounts();
   renderCart();
+  openDrawer();
   toast("Producto agregado al carrito");
 }
 function changeQty(key, delta) {
@@ -430,7 +430,7 @@ document.getElementById("applyCoupon")?.addEventListener("click", () => {
     coupon = val;
     save();
     renderCart();
-    toast("Cupón aplicado: 15%");
+    toast("Cupón aplicado: 15% de descuento sobre el total de tus productos.");
   } else toast("Cupón no válido");
 });
 document.getElementById("checkoutBtn")?.addEventListener("click", () => {
