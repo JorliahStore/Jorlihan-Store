@@ -115,15 +115,32 @@ const products = [
   },
 ];
 
-let cart = JSON.parse(localStorage.getItem("urban_cart") || "[]");
-let favorites = JSON.parse(localStorage.getItem("urban_favorites") || "[]");
-let coupon = "";
-let currentUser = JSON.parse(localStorage.getItem("urban_user") || "null");
+const WHATSAPP_PHONE = "56930987279";
+
+function safeReadStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) ?? fallback;
+  } catch (error) {
+    console.warn(`No se pudo leer ${key} desde localStorage.`, error);
+    return fallback;
+  }
+}
+
+let cart = safeReadStorage("urban_cart", []);
+if (!Array.isArray(cart)) cart = [];
+let favorites = safeReadStorage("urban_favorites", []);
+if (!Array.isArray(favorites)) favorites = [];
+let coupon = safeReadStorage("urban_coupon", "");
+if (coupon !== "JORLIHAN40") coupon = "";
+let currentUser = safeReadStorage("urban_user", null);
 
 const money = (n) => "$" + Number(n).toLocaleString("es-CL");
 const save = () => {
   localStorage.setItem("urban_cart", JSON.stringify(cart));
   localStorage.setItem("urban_favorites", JSON.stringify(favorites));
+  localStorage.setItem("urban_coupon", JSON.stringify(coupon));
 };
 
 function toast(msg) {
@@ -223,7 +240,14 @@ function removeCart(key) {
   renderCart();
 }
 
-function totals(deliveryMethod) {
+function getDeliveryMethod() {
+  return (
+    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
+    "delivery"
+  );
+}
+
+function totals(deliveryMethod = getDeliveryMethod()) {
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
   const discount = coupon === "JORLIHAN40" ? Math.round(subtotal * 0.15) : 0;
   const shipping =
@@ -260,6 +284,8 @@ function renderCart() {
         money(t.total),
       ][idx];
   });
+  const shipping = document.getElementById("cartShipping");
+  if (shipping) shipping.textContent = money(t.shipping);
 }
 function openDrawer() {
   document.getElementById("cartDrawer")?.classList.add("open");
@@ -372,9 +398,7 @@ function initDetail() {
 function checkoutSummary() {
   const e = document.getElementById("checkoutSummary");
   if (!e) return;
-  const deliveryMethod =
-    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
-    "delivery";
+  const deliveryMethod = getDeliveryMethod();
   const t = totals(deliveryMethod);
   const deliveryLabel =
     deliveryMethod === "pickup" ? "Retiro en tienda" : "Envío a domicilio";
@@ -382,9 +406,7 @@ function checkoutSummary() {
 }
 
 function updateDeliveryOptions() {
-  const deliveryMethod =
-    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
-    "delivery";
+  const deliveryMethod = getDeliveryMethod();
   const isPickup = deliveryMethod === "pickup";
   const deliveryFields = document.getElementById("deliveryFields");
   const pickupNote = document.getElementById("pickupNote");
@@ -396,6 +418,51 @@ function updateDeliveryOptions() {
     if (field) field.required = !isPickup;
   });
   checkoutSummary();
+}
+
+function buildWhatsAppMessage(deliveryMethod) {
+  const t = totals(deliveryMethod);
+  const deliveryLabel =
+    deliveryMethod === "pickup" ? "Retiro en tienda" : "Envío a domicilio";
+  const lines = cart.map(
+    (item) =>
+      `• ${item.qty}x ${item.name} (Talla: ${item.size}, Color: ${item.color}) — ${money(item.price * item.qty)}`,
+  );
+  const customerLines = [
+    `Nombre: ${document.getElementById("buyerName").value.trim()}`,
+    `Teléfono: ${document.getElementById("buyerPhone").value.trim()}`,
+    `Correo: ${document.getElementById("buyerEmail").value.trim()}`,
+  ];
+
+  if (deliveryMethod === "delivery") {
+    customerLines.push(
+      `Dirección: ${document.getElementById("buyerAddress").value.trim()}`,
+      `Comuna / ciudad: ${document.getElementById("buyerCity").value.trim()}`,
+    );
+  }
+
+  return [
+    "Hola *JorlihanStore*, quiero coordinar este pedido:",
+    "",
+    ...lines,
+    "",
+    `Subtotal: ${money(t.subtotal)}`,
+    t.discount > 0 ? `Descuento (${coupon}): -${money(t.discount)}` : null,
+    `Entrega (${deliveryLabel}): ${t.shipping ? money(t.shipping) : "Gratis"}`,
+    `*Total: ${money(t.total)}*`,
+    "",
+    ...customerLines,
+    "",
+    "Datos para transferencia:",
+    "Banco: BancoEstado",
+    "Tipo de cuenta: CuentaRUT",
+    "Número de cuenta: 16408143-5",
+    "Correo: hr1686@hotmail.com",
+    "",
+    `Después de transferir, adjunta el comprobante en este chat para confirmar el pago y coordinar el ${deliveryMethod === "pickup" ? "retiro" : "despacho"}.`,
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
 }
 
 document.addEventListener("click", (e) => {
@@ -494,27 +561,18 @@ document.getElementById("registerForm")?.addEventListener("submit", (e) => {
 });
 document.getElementById("checkoutForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const order = "URB-" + Date.now().toString().slice(-8);
-  const deliveryMethod =
-    document.querySelector('input[name="deliveryMethod"]:checked')?.value ??
-    "delivery";
-  const deliveryLabel =
-    deliveryMethod === "pickup" ? "retiro en tienda" : "envío a domicilio";
-  cart = [];
-  coupon = "";
-  save();
-  updateCounts();
-  renderCart();
+  if (!cart.length) return toast("Tu carrito está vacío");
+
+  const deliveryMethod = getDeliveryMethod();
+  const message = buildWhatsAppMessage(deliveryMethod);
+  const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
+  window.open(url, "_blank", "noopener,noreferrer");
   closeModal("checkoutModal");
-  toast(`Pedido ${order} confirmado: ${deliveryLabel} (demo)`);
-  setTimeout(
-    () =>
-      alert(
-        `Compra simulada realizada. Número de pedido: ${order}. Modalidad: ${deliveryLabel}.`,
-      ),
-    300,
-  );
+  toast("Abriendo WhatsApp para coordinar tu pedido");
 });
+
+const couponInput = document.getElementById("couponInput");
+if (couponInput && coupon) couponInput.value = coupon;
 
 updateCounts();
 renderCart();

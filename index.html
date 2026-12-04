@@ -156,6 +156,7 @@
       <div class="cart-summary">
         <div><span>Subtotal</span><strong id="cartSubtotal">$0</strong></div>
         <div><span>Descuento</span><strong id="cartDiscount">-$0</strong></div>
+        <div><span>Envío</span><strong id="cartShipping">$0</strong></div>
         <div class="grand">
           <span>Total</span><strong id="cartTotal">$0</strong>
         </div>
@@ -258,35 +259,11 @@
             type="email"
             placeholder="Correo"
           />
-          <h3>Pago (demo)</h3>
-          <select id="paymentMethod">
-            <option>Tarjeta de crédito/débito</option>
-            <option>Transferencia bancaria</option>
-            <option>Webpay (simulado)</option>
-          </select>
-          <div class="two-col">
-            <input
-              required
-              id="cardNumber"
-              inputmode="numeric"
-              placeholder="Número de tarjeta"
-            /><input required id="cardExpiry" placeholder="MM/AA" />
-          </div>
-          <div class="two-col">
-            <input
-              required
-              id="cardName"
-              placeholder="Nombre en la tarjeta"
-            /><input
-              required
-              id="cardCvv"
-              inputmode="numeric"
-              placeholder="CVV"
-            />
-          </div>
-          <button class="btn btn-dark full">Confirmar pedido</button>
+          <p class="security">
+            Envía tu pedido por WhatsApp para coordinar la compra.
+          </p>
+          <button class="btn btn-dark full">Enviar pedido por WhatsApp</button>
         </form>
-        <p class="security">🔒 Esta demostración no procesa pagos reales.</p>
       </div>
     </div>
 
