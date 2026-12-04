@@ -1,4 +1,4 @@
-const products = [
+let products = [
   {
     id: 1,
     name: "Polera Oversize Black",
@@ -7,8 +7,7 @@ const products = [
     oldPrice: 19990,
     colors: ["Negro", "Blanco"],
     sizes: ["S", "M", "L", "XL"],
-    image:
-      "public/images/shakira.jpeg",
+    image: "img/shakira.jpeg",
     desc: "Polera oversize de algodón, corte relajado y acabado premium.",
   },
   {
@@ -115,7 +114,81 @@ const products = [
   },
 ];
 
+function validateCatalogProducts(data) {
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error("El catálogo debe ser una lista de productos no vacía.");
+  }
+
+  const ids = new Set();
+  for (const product of data) {
+    const isNonEmptyString = (value) =>
+      typeof value === "string" && value.trim().length > 0;
+    const isValid =
+      product !== null &&
+      typeof product === "object" &&
+      !Array.isArray(product) &&
+      Number.isInteger(product.id) &&
+      product.id > 0 &&
+      isNonEmptyString(product.name) &&
+      isNonEmptyString(product.category) &&
+      Number.isFinite(product.price) &&
+      product.price >= 0 &&
+      (product.oldPrice === undefined ||
+        (Number.isFinite(product.oldPrice) && product.oldPrice >= 0)) &&
+      Array.isArray(product.colors) &&
+      product.colors.length > 0 &&
+      product.colors.every(isNonEmptyString) &&
+      Array.isArray(product.sizes) &&
+      product.sizes.length > 0 &&
+      product.sizes.every(isNonEmptyString) &&
+      isNonEmptyString(product.image) &&
+      isNonEmptyString(product.desc);
+
+    if (!isValid) {
+      throw new Error("El catálogo contiene un producto con datos inválidos.");
+    }
+    if (ids.has(product.id)) {
+      throw new Error(`El catálogo contiene el id duplicado ${product.id}.`);
+    }
+    ids.add(product.id);
+  }
+
+  return data;
+}
+
+async function loadCatalogData() {
+  const grid = document.getElementById("productGrid");
+  if (grid) {
+    grid.innerHTML = '<p class="catalog-loading">Cargando catálogo...</p>';
+  }
+
+  try {
+    const response = await fetch("data/products.json", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`La petición del catálogo respondió HTTP ${response.status}.`);
+    }
+    products = validateCatalogProducts(await response.json());
+  } catch (error) {
+    console.warn(
+      "No se pudo cargar data/products.json; se usará el catálogo local de respaldo.",
+      error,
+    );
+  }
+}
+
 const WHATSAPP_PHONE = "56930987279";
+const COUPON_CODE = "JORLIHAN40";
+const COUPON_RATE = 0.15;
+const FREE_SHIPPING_THRESHOLD = 60000;
+const SHIPPING_COST = 3990;
+const CHECKOUT_FIELDS = [
+  "buyerName",
+  "buyerPhone",
+  "buyerAddress",
+  "buyerCity",
+  "buyerEmail",
+  "paymentMethod",
+];
 
 function safeReadStorage(key, fallback) {
   try {
@@ -128,13 +201,57 @@ function safeReadStorage(key, fallback) {
   }
 }
 
+function saveCheckoutForm() {
+  const data = {
+    deliveryMethod: getDeliveryMethod(),
+    fields: {},
+  };
+
+  CHECKOUT_FIELDS.forEach((id) => {
+    const field = document.getElementById(id);
+    if (field) data.fields[id] = field.value;
+  });
+
+  localStorage.setItem("urban_checkout_form", JSON.stringify(data));
+}
+
+function restoreCheckoutForm() {
+  const saved = safeReadStorage("urban_checkout_form", null);
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+
+  if (saved.deliveryMethod === "delivery" || saved.deliveryMethod === "pickup") {
+    const radio = Array.from(
+      document.querySelectorAll('input[name="deliveryMethod"]'),
+    ).find((option) => option.value === saved.deliveryMethod);
+    if (radio) radio.checked = true;
+  }
+
+  if (saved.fields && typeof saved.fields === "object") {
+    CHECKOUT_FIELDS.forEach((id) => {
+      const field = document.getElementById(id);
+      const value = saved.fields[id];
+      if (!field || typeof value !== "string") return;
+      if (
+        field instanceof HTMLSelectElement &&
+        !Array.from(field.options).some((option) => option.value === value)
+      ) {
+        return;
+      }
+      field.value = value;
+    });
+  }
+
+  updateDeliveryOptions();
+}
+
 let cart = safeReadStorage("urban_cart", []);
 if (!Array.isArray(cart)) cart = [];
 let favorites = safeReadStorage("urban_favorites", []);
 if (!Array.isArray(favorites)) favorites = [];
 let coupon = safeReadStorage("urban_coupon", "");
-if (coupon !== "JORLIHAN40") coupon = "";
+if (coupon !== COUPON_CODE) coupon = "";
 let currentUser = safeReadStorage("urban_user", null);
+let catalogSearchHistoryOpen = false;
 
 const money = (n) => "$" + Number(n).toLocaleString("es-CL");
 const save = () => {
@@ -165,11 +282,73 @@ function updateCounts() {
     .forEach((e) => (e.textContent = favorites.length));
 }
 
+function syncUrlWithCatalogFilters(query, category, method = "replaceState") {
+  const historyMethod = window.history?.[method];
+  if (typeof historyMethod !== "function") return;
+
+  const params = new URLSearchParams(location.search);
+  const normalizedQuery = query.trim();
+  if (normalizedQuery) params.set("q", normalizedQuery);
+  else params.delete("q");
+
+  if (category && category !== "todos") params.set("cat", category);
+  else params.delete("cat");
+
+  const queryString = params.toString();
+  const nextUrl = `${location.pathname}${
+    queryString ? `?${queryString}` : ""
+  }${location.hash}`;
+  const currentState =
+    history.state && typeof history.state === "object" ? history.state : {};
+  const nextState = {
+    ...currentState,
+    catalog: { q: normalizedQuery, cat: category || "todos" },
+  };
+
+  if (method === "pushState") history.pushState(nextState, "", nextUrl);
+  else history.replaceState(nextState, "", nextUrl);
+}
+
+function clearCatalogFilters() {
+  const searchEl = document.getElementById("catalogSearch");
+  const categoryEl = document.getElementById("categoryFilter");
+  const sortEl = document.getElementById("sortFilter");
+  const quickSearchEl = document.getElementById("searchInput");
+
+  if (searchEl) searchEl.value = "";
+  if (categoryEl) categoryEl.value = "todos";
+  if (sortEl) sortEl.value = "featured";
+  if (quickSearchEl) quickSearchEl.value = "";
+  catalogSearchHistoryOpen = false;
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.cat === "todos");
+  });
+
+  if (typeof window.history?.replaceState === "function") {
+    history.replaceState({}, "", `${location.pathname}${location.hash}`);
+  }
+  renderProducts(products);
+}
+
 function renderProducts(list = products) {
   const grid = document.getElementById("productGrid");
   if (!grid) return;
-  document.getElementById("resultCount").textContent =
-    `${list.length} productos`;
+  const countEl = document.getElementById("resultCount");
+  if (countEl) countEl.textContent = `${list.length} productos`;
+
+  if (!list.length) {
+    grid.innerHTML = `
+      <div class="catalog-empty">
+        <p>No encontramos productos con esos filtros.</p>
+        <button type="button" class="btn btn-dark" data-clear-catalog-filters>
+          Limpiar filtros
+        </button>
+      </div>
+    `;
+    return;
+  }
+
   grid.innerHTML = list
     .map(
       (p) => `
@@ -189,6 +368,14 @@ function renderProducts(list = products) {
     .join("");
 }
 
+function syncDetailFavButton(id) {
+  const btn = document.getElementById("favDetail");
+  if (!btn) return;
+  const active = favorites.includes(Number(id));
+  btn.textContent = active ? "♥ En favoritos" : "♡ Favorito";
+  btn.classList.toggle("active", active);
+}
+
 function toggleFavorite(id) {
   favorites.includes(id)
     ? (favorites = favorites.filter((x) => x !== id))
@@ -197,6 +384,7 @@ function toggleFavorite(id) {
   updateCounts();
   renderProducts();
   renderFavorites();
+  syncDetailFavButton(id);
   toast(
     favorites.includes(id) ? "Agregado a favoritos" : "Eliminado de favoritos",
   );
@@ -221,6 +409,7 @@ function addToCart(id, size, color, qty = 1) {
   save();
   updateCounts();
   renderCart();
+  checkoutSummary();
   openDrawer();
   toast("Producto agregado al carrito");
 }
@@ -232,12 +421,24 @@ function changeQty(key, delta) {
   save();
   updateCounts();
   renderCart();
+  checkoutSummary();
 }
 function removeCart(key) {
   cart = cart.filter((x) => x.key !== key);
   save();
   updateCounts();
   renderCart();
+  checkoutSummary();
+}
+
+function clearCart() {
+  cart = [];
+  coupon = "";
+  save();
+  updateCounts();
+  renderCart();
+  checkoutSummary();
+  toast("Carrito vaciado");
 }
 
 function getDeliveryMethod() {
@@ -249,12 +450,13 @@ function getDeliveryMethod() {
 
 function totals(deliveryMethod = getDeliveryMethod()) {
   const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = coupon === "JORLIHAN40" ? Math.round(subtotal * 0.15) : 0;
+  const discount =
+    coupon === COUPON_CODE ? Math.round(subtotal * COUPON_RATE) : 0;
   const shipping =
     deliveryMethod === "delivery" &&
     subtotal > 0 &&
-    subtotal - discount < 60000
-      ? 3990
+    subtotal - discount < FREE_SHIPPING_THRESHOLD
+      ? SHIPPING_COST
       : 0;
   return {
     subtotal,
@@ -275,17 +477,18 @@ function renderCart() {
         .join("")
     : "<p>Tu carrito está vacío.</p>";
   const t = totals();
-  ["cartSubtotal", "cartDiscount", "cartTotal"].forEach((id, idx) => {
+  ["cartSubtotal", "cartDiscount", "cartShipping", "cartTotal"].forEach(
+    (id, idx) => {
     const e = document.getElementById(id);
     if (e)
       e.textContent = [
         money(t.subtotal),
         "-" + money(t.discount),
+        t.shipping ? money(t.shipping) : "Gratis",
         money(t.total),
       ][idx];
-  });
-  const shipping = document.getElementById("cartShipping");
-  if (shipping) shipping.textContent = money(t.shipping);
+    },
+  );
 }
 function openDrawer() {
   document.getElementById("cartDrawer")?.classList.add("open");
@@ -318,35 +521,97 @@ function renderFavorites() {
 
 function initCatalog() {
   renderProducts();
-  const apply = () => {
-    let q = (
-      document.getElementById("catalogSearch")?.value || ""
-    ).toLowerCase();
-    let cat = document.getElementById("categoryFilter")?.value || "todos";
-    let sort = document.getElementById("sortFilter")?.value || "featured";
+  const apply = (historyMode = "replaceState") => {
+    const q = document.getElementById("catalogSearch")?.value.trim() || "";
+    const normalizedQuery = q.toLowerCase();
+    const cat = document.getElementById("categoryFilter")?.value || "todos";
+    const sort = document.getElementById("sortFilter")?.value || "featured";
     let list = products.filter(
       (p) =>
         (cat === "todos" || p.category === cat) &&
-        p.name.toLowerCase().includes(q),
+        p.name.toLowerCase().includes(normalizedQuery),
     );
     if (sort === "priceAsc") list.sort((a, b) => a.price - b.price);
     if (sort === "priceDesc") list.sort((a, b) => b.price - a.price);
     if (sort === "name") list.sort((a, b) => a.name.localeCompare(b.name));
     renderProducts(list);
+    if (historyMode !== "none") {
+      syncUrlWithCatalogFilters(q, cat, historyMode);
+    }
   };
-  ["catalogSearch", "categoryFilter", "sortFilter"].forEach((id) =>
-    document.getElementById(id)?.addEventListener("input", apply),
-  );
+
+  const searchEl = document.getElementById("catalogSearch");
+  searchEl?.addEventListener("input", () => {
+    if (!catalogSearchHistoryOpen) {
+      if (typeof window.history?.pushState === "function") {
+        history.pushState(history.state, "", location.href);
+      }
+      catalogSearchHistoryOpen = true;
+    }
+    apply("replaceState");
+  });
+  searchEl?.addEventListener("change", () => {
+    catalogSearchHistoryOpen = false;
+  });
+  searchEl?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") catalogSearchHistoryOpen = false;
+  });
+
+  document.getElementById("categoryFilter")?.addEventListener("change", (e) => {
+    catalogSearchHistoryOpen = false;
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.classList.toggle("active", chip.dataset.cat === e.target.value);
+    });
+    apply("pushState");
+  });
+  document.getElementById("sortFilter")?.addEventListener("change", () => {
+    apply("replaceState");
+  });
+
   document.querySelectorAll(".chip").forEach((c) =>
     c.addEventListener("click", () => {
-      document
-        .querySelectorAll(".chip")
-        .forEach((x) => x.classList.remove("active"));
-      c.classList.add("active");
-      document.getElementById("categoryFilter").value = c.dataset.cat;
-      apply();
+      const categoryEl = document.getElementById("categoryFilter");
+      if (!categoryEl) return;
+      categoryEl.value = c.dataset.cat;
+      catalogSearchHistoryOpen = false;
+      document.querySelectorAll(".chip").forEach((chip) => {
+        chip.classList.toggle("active", chip === c);
+      });
+      apply("pushState");
     }),
   );
+
+  document.getElementById("productGrid")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-clear-catalog-filters]")) {
+      clearCatalogFilters();
+    }
+  });
+
+  const syncControlsFromUrl = () => {
+    catalogSearchHistoryOpen = false;
+    const params = new URLSearchParams(location.search);
+    const urlQuery = params.get("q") || "";
+    const requestedCategory = params.get("cat") || "todos";
+    const categoryEl = document.getElementById("categoryFilter");
+    const validCategories = new Set(
+      Array.from(categoryEl?.options || []).map((option) => option.value),
+    );
+    const urlCategory = validCategories.has(requestedCategory)
+      ? requestedCategory
+      : "todos";
+
+    if (searchEl) searchEl.value = urlQuery;
+    const quickSearchEl = document.getElementById("searchInput");
+    if (quickSearchEl) quickSearchEl.value = urlQuery;
+    if (categoryEl) categoryEl.value = urlCategory;
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.classList.toggle("active", chip.dataset.cat === urlCategory);
+    });
+    apply("none");
+  };
+
+  window.addEventListener("popstate", syncControlsFromUrl);
+  syncControlsFromUrl();
 }
 
 function initDetail() {
@@ -362,6 +627,7 @@ function initDetail() {
     color = p.colors[0],
     qty = 1;
   root.innerHTML = `<div class="detail"><div class="detail-image"><img src="${p.image}" alt="${p.name}"></div><div class="detail-info"><p class="eyebrow">${p.category.toUpperCase()}</p><h1>${p.name}</h1><div class="detail-price">${money(p.price)} ${p.oldPrice ? `<span class="old-price">${money(p.oldPrice)}</span>` : ""}</div><p class="detail-description">${p.desc}</p><div class="option-label">TALLA</div><div class="options" id="sizes">${p.sizes.map((s, i) => `<button class="option ${i === 0 ? "selected" : ""}" data-size="${s}">${s}</button>`).join("")}</div><div class="option-label">COLOR</div><div class="options" id="colors">${p.colors.map((c, i) => `<button class="option ${i === 0 ? "selected" : ""}" data-color="${c}">${c}</button>`).join("")}</div><div class="quantity"><strong>Cantidad</strong><button id="minus">−</button><span id="qty">1</span><button id="plus">+</button></div><div class="detail-actions"><button class="btn btn-dark" id="addDetail">Agregar al carrito</button><button class="btn" id="favDetail">♡ Favorito</button></div></div></div>`;
+  syncDetailFavButton(p.id);
   document.querySelectorAll("#sizes .option").forEach(
     (b) =>
       (b.onclick = () => {
@@ -402,7 +668,12 @@ function checkoutSummary() {
   const t = totals(deliveryMethod);
   const deliveryLabel =
     deliveryMethod === "pickup" ? "Retiro en tienda" : "Envío a domicilio";
-  e.innerHTML = `<div class="checkout-summary">${cart.map((i) => `<div class="checkout-line"><span>${i.name} × ${i.qty}</span><strong>${money(i.price * i.qty)}</strong></div>`).join("")}<hr><div class="checkout-line"><span>${deliveryLabel}</span><strong>${t.shipping ? money(t.shipping) : "Gratis"}</strong></div><div class="checkout-line"><span>Total</span><strong>${money(t.total)}</strong></div></div>`;
+  e.innerHTML = `<div class="checkout-summary">${cart
+    .map(
+      (item) =>
+        `<div class="checkout-line"><span>${item.name} (${item.size} · ${item.color}) × ${item.qty}</span><strong>${money(item.price * item.qty)}</strong></div>`,
+    )
+    .join("")}<hr><div class="checkout-line"><span>Subtotal</span><strong>${money(t.subtotal)}</strong></div>${t.discount ? `<div class="checkout-line"><span>Descuento (${coupon})</span><strong>-${money(t.discount)}</strong></div>` : ""}<div class="checkout-line"><span>${deliveryLabel}</span><strong>${t.shipping ? money(t.shipping) : "Gratis"}</strong></div><div class="checkout-line"><span>Total</span><strong>${money(t.total)}</strong></div></div>`;
 }
 
 function updateDeliveryOptions() {
@@ -413,7 +684,7 @@ function updateDeliveryOptions() {
 
   deliveryFields?.classList.toggle("hidden", isPickup);
   pickupNote?.classList.toggle("hidden", !isPickup);
-  ["buyerAddress", "buyerCity"].forEach((id) => {
+  ["buyerAddress", "buyerCity", "buyerEmail"].forEach((id) => {
     const field = document.getElementById(id);
     if (field) field.required = !isPickup;
   });
@@ -424,24 +695,34 @@ function buildWhatsAppMessage(deliveryMethod) {
   const t = totals(deliveryMethod);
   const deliveryLabel =
     deliveryMethod === "pickup" ? "Retiro en tienda" : "Envío a domicilio";
+  const buyerName = document.getElementById("buyerName")?.value.trim() || "";
+  const buyerPhone = document.getElementById("buyerPhone")?.value.trim() || "";
+  const buyerAddress =
+    document.getElementById("buyerAddress")?.value.trim() || "";
+  const buyerCity = document.getElementById("buyerCity")?.value.trim() || "";
+  const buyerEmail = document.getElementById("buyerEmail")?.value.trim() || "";
+  const paymentMethod =
+    document.getElementById("paymentMethod")?.value ||
+    "Transferencia bancaria";
   const lines = cart.map(
     (item) =>
       `• ${item.qty}x ${item.name} (Talla: ${item.size}, Color: ${item.color}) — ${money(item.price * item.qty)}`,
   );
-  const customerLines = [
-    `Nombre: ${document.getElementById("buyerName").value.trim()}`,
-    `Teléfono: ${document.getElementById("buyerPhone").value.trim()}`,
-    `Correo: ${document.getElementById("buyerEmail").value.trim()}`,
-  ];
+  const transferLines =
+    paymentMethod === "Transferencia bancaria"
+      ? [
+          "",
+          "Datos para transferencia:",
+          "Banco: BancoEstado",
+          "Tipo de cuenta: CuentaRUT",
+          "Número de cuenta: 16408143-5",
+          "Correo: hr1686@hotmail.com",
+          "",
+          `Después de transferir, adjunta el comprobante en este chat para confirmar el pago y coordinar el ${deliveryMethod === "pickup" ? "retiro" : "despacho"}.`,
+        ]
+      : [];
 
-  if (deliveryMethod === "delivery") {
-    customerLines.push(
-      `Dirección: ${document.getElementById("buyerAddress").value.trim()}`,
-      `Comuna / ciudad: ${document.getElementById("buyerCity").value.trim()}`,
-    );
-  }
-
-  return [
+  const message = [
     "Hola *JorlihanStore*, quiero coordinar este pedido:",
     "",
     ...lines,
@@ -451,18 +732,107 @@ function buildWhatsAppMessage(deliveryMethod) {
     `Entrega (${deliveryLabel}): ${t.shipping ? money(t.shipping) : "Gratis"}`,
     `*Total: ${money(t.total)}*`,
     "",
-    ...customerLines,
-    "",
-    "Datos para transferencia:",
-    "Banco: BancoEstado",
-    "Tipo de cuenta: CuentaRUT",
-    "Número de cuenta: 16408143-5",
-    "Correo: hr1686@hotmail.com",
-    "",
-    `Después de transferir, adjunta el comprobante en este chat para confirmar el pago y coordinar el ${deliveryMethod === "pickup" ? "retiro" : "despacho"}.`,
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+    "*Datos de coordinación:*",
+    buyerName ? `Nombre: ${buyerName}` : null,
+    buyerPhone ? `Teléfono: ${buyerPhone}` : null,
+    deliveryMethod === "delivery" && buyerAddress
+      ? `Dirección: ${buyerAddress}`
+      : null,
+    deliveryMethod === "delivery" && buyerCity
+      ? `Comuna / ciudad: ${buyerCity}`
+      : null,
+    buyerEmail ? `Correo: ${buyerEmail}` : null,
+    `Medio de pago: ${paymentMethod}`,
+    ...transferLines,
+  ].filter((line) => line !== null);
+
+  return message.join("\n");
+}
+
+function applyUserToCheckout() {
+  if (!currentUser || typeof currentUser !== "object") return;
+  const nameInput = document.getElementById("buyerName");
+  const emailInput = document.getElementById("buyerEmail");
+
+  if (
+    nameInput &&
+    !nameInput.value.trim() &&
+    typeof currentUser.name === "string"
+  ) {
+    nameInput.value = currentUser.name;
+  }
+  if (
+    emailInput &&
+    !emailInput.value.trim() &&
+    typeof currentUser.email === "string"
+  ) {
+    emailInput.value = currentUser.email;
+  }
+  saveCheckoutForm();
+}
+
+function getUserLabel(user) {
+  if (!user || typeof user !== "object") return "";
+  if (typeof user.name === "string" && user.name.trim()) {
+    return user.name.trim();
+  }
+  if (typeof user.email === "string" && user.email.trim()) {
+    return user.email.trim().split("@")[0];
+  }
+  return "Cuenta";
+}
+
+function updateAuthUI() {
+  const loginBtn = document.getElementById("loginBtn");
+  const sessionBox = document.getElementById("sessionStatus");
+  const sessionText = document.getElementById("sessionUserText");
+  const isLoggedIn = Boolean(
+    currentUser &&
+      typeof currentUser === "object" &&
+      ((typeof currentUser.name === "string" && currentUser.name.trim()) ||
+        (typeof currentUser.email === "string" && currentUser.email.trim())),
+  );
+
+  if (loginBtn) {
+    if (isLoggedIn) {
+      const label = getUserLabel(currentUser);
+      const email =
+        typeof currentUser.email === "string" ? currentUser.email.trim() : "";
+      loginBtn.textContent = `👤 ${label}`;
+      loginBtn.title = `Sesión iniciada como ${email || label}`;
+      loginBtn.setAttribute("aria-label", `Cuenta: ${label}`);
+    } else {
+      loginBtn.textContent = "Login ♙";
+      loginBtn.title = "Iniciar sesión o crear cuenta";
+      loginBtn.setAttribute("aria-label", "Cuenta");
+    }
+  }
+
+  if (sessionBox && sessionText) {
+    if (isLoggedIn) {
+      const name =
+        typeof currentUser.name === "string" ? currentUser.name.trim() : "";
+      const email =
+        typeof currentUser.email === "string" ? currentUser.email.trim() : "";
+      sessionText.textContent = name
+        ? email
+          ? `${name} (${email})`
+          : name
+        : email;
+      sessionBox.classList.remove("hidden");
+    } else {
+      sessionText.textContent = "";
+      sessionBox.classList.add("hidden");
+    }
+  }
+}
+
+function logoutUser() {
+  currentUser = null;
+  localStorage.removeItem("urban_user");
+  updateAuthUI();
+  closeModal("authModal");
+  toast("Sesión cerrada");
 }
 
 document.addEventListener("click", (e) => {
@@ -478,9 +848,11 @@ document.getElementById("favoritesBtn")?.addEventListener("click", () => {
   renderFavorites();
   openModal("favoritesModal");
 });
-document
-  .getElementById("loginBtn")
-  ?.addEventListener("click", () => openModal("authModal"));
+document.getElementById("loginBtn")?.addEventListener("click", () => {
+  updateAuthUI();
+  openModal("authModal");
+});
+document.getElementById("logoutBtn")?.addEventListener("click", logoutUser);
 document
   .getElementById("searchBtn")
   ?.addEventListener("click", () =>
@@ -493,26 +865,33 @@ document
   );
 document.getElementById("applyCoupon")?.addEventListener("click", () => {
   const val = document.getElementById("couponInput").value.trim().toUpperCase();
-  if (val === "JORLIHAN40") {
+  if (val === COUPON_CODE) {
     coupon = val;
     save();
     renderCart();
+    checkoutSummary();
     toast("Cupón aplicado: 15% de descuento sobre el total de tus productos.");
   } else toast("Cupón no válido");
 });
 document.getElementById("checkoutBtn")?.addEventListener("click", () => {
   if (!cart.length) return toast("Agrega productos antes de pagar");
+  applyUserToCheckout();
   updateDeliveryOptions();
   openModal("checkoutModal");
 });
+document.getElementById("clearCartBtn")?.addEventListener("click", clearCart);
 document
   .querySelectorAll('input[name="deliveryMethod"]')
   .forEach((input) =>
-    input.addEventListener("change", updateDeliveryOptions),
+    input.addEventListener("change", () => {
+      saveCheckoutForm();
+      updateDeliveryOptions();
+      renderCart();
+    }),
   );
 document.getElementById("copyCoupon")?.addEventListener("click", () => {
-  navigator.clipboard?.writeText("jorlihan40");
-  toast("Cupón jorlihan40 copiado");
+  navigator.clipboard?.writeText(COUPON_CODE.toLowerCase());
+  toast(`Cupón ${COUPON_CODE.toLowerCase()} copiado`);
 });
 document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -520,11 +899,24 @@ document.getElementById("newsletterForm")?.addEventListener("submit", (e) => {
   toast("¡Suscripción realizada!");
 });
 document.getElementById("searchInput")?.addEventListener("input", (e) => {
-  const c = document.getElementById("catalogSearch");
-  if (c) {
-    c.value = e.target.value;
+  const catalogInput = document.getElementById("catalogSearch");
+  if (catalogInput) {
+    catalogInput.value = e.target.value;
+    catalogInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+});
+document.getElementById("searchInput")?.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  const query = e.target.value.trim();
+  const catalogInput = document.getElementById("catalogSearch");
+  if (catalogInput) {
+    catalogInput.value = query;
     document.getElementById("catalogo")?.scrollIntoView();
-    c.dispatchEvent(new Event("input"));
+    catalogInput.dispatchEvent(new Event("input", { bubbles: true }));
+    catalogInput.dispatchEvent(new Event("change", { bubbles: true }));
+  } else {
+    location.href = `index.html?q=${encodeURIComponent(query)}#catalogo`;
   }
 });
 
@@ -544,18 +936,31 @@ document.querySelectorAll("[data-auth]").forEach((tab) =>
 );
 document.getElementById("loginForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
-  currentUser = { email: document.getElementById("loginEmail").value };
+  const email = document.getElementById("loginEmail").value.trim();
+  const previousName =
+    currentUser &&
+    typeof currentUser.email === "string" &&
+    currentUser.email.toLowerCase() === email.toLowerCase()
+      ? typeof currentUser.name === "string"
+        ? currentUser.name.trim()
+        : ""
+      : "";
+  currentUser = { ...(previousName ? { name: previousName } : {}), email };
   localStorage.setItem("urban_user", JSON.stringify(currentUser));
+  updateAuthUI();
+  applyUserToCheckout();
   closeModal("authModal");
   toast("Sesión iniciada");
 });
 document.getElementById("registerForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   currentUser = {
-    name: document.getElementById("regName").value,
-    email: document.getElementById("regEmail").value,
+    name: document.getElementById("regName").value.trim(),
+    email: document.getElementById("regEmail").value.trim(),
   };
   localStorage.setItem("urban_user", JSON.stringify(currentUser));
+  updateAuthUI();
+  applyUserToCheckout();
   closeModal("authModal");
   toast("Cuenta creada correctamente");
 });
@@ -563,6 +968,7 @@ document.getElementById("checkoutForm")?.addEventListener("submit", (e) => {
   e.preventDefault();
   if (!cart.length) return toast("Tu carrito está vacío");
 
+  saveCheckoutForm();
   const deliveryMethod = getDeliveryMethod();
   const message = buildWhatsAppMessage(deliveryMethod);
   const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
@@ -574,7 +980,22 @@ document.getElementById("checkoutForm")?.addEventListener("submit", (e) => {
 const couponInput = document.getElementById("couponInput");
 if (couponInput && coupon) couponInput.value = coupon;
 
-updateCounts();
-renderCart();
-initCatalog();
-initDetail();
+CHECKOUT_FIELDS.forEach((id) => {
+  const field = document.getElementById(id);
+  field?.addEventListener("input", saveCheckoutForm);
+  field?.addEventListener("change", saveCheckoutForm);
+});
+
+async function startApp() {
+  updateCounts();
+  updateAuthUI();
+  restoreCheckoutForm();
+  renderCart();
+
+  await loadCatalogData();
+  initCatalog();
+  initDetail();
+  renderFavorites();
+}
+
+startApp();

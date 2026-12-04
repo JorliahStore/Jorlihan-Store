@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
-    <meta name="description" content="UrbanStyle - tienda de ropa urbana" />
+    <meta name="description" content="JorlihanStore - tienda de ropa urbana" />
     <title>Jorlihan-Store | Tienda de ropa</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
@@ -123,6 +123,7 @@
           <button class="chip" data-cat="pantalones">Pantalones</button>
           <button class="chip" data-cat="chaquetas">Chaquetas</button>
           <button class="chip" data-cat="zapatillas">Zapatillas</button>
+          <button class="chip" data-cat="accesorios">Accesorios</button>
         </div>
 
         <div class="product-grid" id="productGrid"></div>
@@ -168,6 +169,9 @@
           </button>
         </div>
         <button class="btn btn-dark full" id="checkoutBtn">Ir a pagar</button>
+        <button class="btn full clear-cart-btn" type="button" id="clearCartBtn">
+          Vaciar carrito
+        </button>
       </div>
     </aside>
     <div class="overlay" id="overlay"></div>
@@ -203,6 +207,21 @@
           />
           <button class="btn btn-dark full">Registrarme</button>
         </form>
+        <div
+          id="sessionStatus"
+          class="hidden"
+          style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 10px;"
+        >
+          <small id="sessionUserText"></small>
+          <button
+            type="button"
+            class="btn"
+            id="logoutBtn"
+            style="padding: 8px 12px; border: 1px solid #ddd; background: #fff;"
+          >
+            Cerrar sesión
+          </button>
+        </div>
         <p class="demo-note">
           Demo local: los datos se guardan solamente en este navegador.
         </p>
@@ -216,14 +235,7 @@
         <h2>Finalizar compra</h2>
         <div id="checkoutSummary"></div>
         <form id="checkoutForm">
-          <h3>Datos de entrega</h3>
-          <div class="two-col">
-            <input
-              required
-              id="buyerName"
-              placeholder="Nombre completo"
-            /><input required id="buyerPhone" placeholder="Teléfono" />
-          </div>
+          <h3>Modalidad de entrega</h3>
           <fieldset class="delivery-options">
             <legend>¿Cómo quieres recibir tu pedido?</legend>
             <label class="delivery-option">
@@ -246,19 +258,31 @@
               </span>
             </label>
           </fieldset>
+          <h3>Datos de entrega</h3>
+          <div class="two-col">
+            <input required id="buyerName" placeholder="Nombre completo" />
+            <input required id="buyerPhone" placeholder="Teléfono" />
+          </div>
           <div class="delivery-fields" id="deliveryFields">
             <input required id="buyerAddress" placeholder="Dirección" />
-            <input required id="buyerCity" placeholder="Comuna / ciudad" />
+            <div class="two-col">
+              <input required id="buyerCity" placeholder="Comuna / ciudad" />
+              <input
+                required
+                id="buyerEmail"
+                type="email"
+                placeholder="Correo"
+              />
+            </div>
           </div>
           <p class="pickup-note hidden" id="pickupNote">
-            Te contactaremos para coordinar el retiro en tienda.
+            Te contactaremos por WhatsApp para coordinar el retiro.
           </p>
-          <input
-            required
-            id="buyerEmail"
-            type="email"
-            placeholder="Correo"
-          />
+          <h3>Coordinación de pago</h3>
+          <select id="paymentMethod">
+            <option value="Transferencia bancaria">Transferencia bancaria</option>
+            <option value="Efectivo al coordinar">Efectivo al coordinar</option>
+          </select>
           <p class="security">
             Envía tu pedido por WhatsApp para coordinar la compra.
           </p>

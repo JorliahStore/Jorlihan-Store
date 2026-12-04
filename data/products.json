@@ -1,0 +1,106 @@
+[
+  {
+    "id": 1,
+    "name": "Polera Oversize Black",
+    "category": "poleras",
+    "price": 15990,
+    "oldPrice": 19990,
+    "colors": ["Negro", "Blanco"],
+    "sizes": ["S", "M", "L", "XL"],
+    "image": "img/shakira.jpeg",
+    "desc": "Polera oversize de algodón, corte relajado y acabado premium."
+  },
+  {
+    "id": 2,
+    "name": "Polera Essential White",
+    "category": "poleras",
+    "price": 12990,
+    "colors": ["Blanco", "Negro"],
+    "sizes": ["S", "M", "L", "XL"],
+    "image": "https://images.unsplash.com/photo-1583743814966-8936f37f4678?auto=format&fit=crop&w=900&q=80",
+    "desc": "Básico esencial para combinar con cualquier look."
+  },
+  {
+    "id": 3,
+    "name": "Cargo Urban Black",
+    "category": "pantalones",
+    "price": 29990,
+    "oldPrice": 34990,
+    "colors": ["Negro", "Verde"],
+    "sizes": ["38", "40", "42", "44"],
+    "image": "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80",
+    "desc": "Pantalón cargo de inspiración urbana con múltiples bolsillos."
+  },
+  {
+    "id": 4,
+    "name": "Jeans Straight Blue",
+    "category": "pantalones",
+    "price": 27990,
+    "colors": ["Azul"],
+    "sizes": ["38", "40", "42", "44"],
+    "image": "https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=900&q=80",
+    "desc": "Jeans rectos de tiro cómodo y acabado clásico."
+  },
+  {
+    "id": 5,
+    "name": "Chaqueta Denim Classic",
+    "category": "chaquetas",
+    "price": 39990,
+    "colors": ["Azul", "Negro"],
+    "sizes": ["S", "M", "L", "XL"],
+    "image": "https://images.unsplash.com/photo-1576871337622-98d48d1cf531?auto=format&fit=crop&w=900&q=80",
+    "desc": "Chaqueta denim versátil para usar todo el año."
+  },
+  {
+    "id": 6,
+    "name": "Chaqueta Puffer Black",
+    "category": "chaquetas",
+    "price": 44990,
+    "oldPrice": 54990,
+    "colors": ["Negro"],
+    "sizes": ["S", "M", "L", "XL"],
+    "image": "https://images.unsplash.com/photo-1544966503-7cc5ac882d5f?auto=format&fit=crop&w=900&q=80",
+    "desc": "Abrigo acolchado ligero para los días fríos."
+  },
+  {
+    "id": 7,
+    "name": "Sneaker Urban White",
+    "category": "zapatillas",
+    "price": 49990,
+    "colors": ["Blanco", "Negro"],
+    "sizes": ["39", "40", "41", "42", "43"],
+    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80",
+    "desc": "Zapatilla urbana cómoda para uso diario."
+  },
+  {
+    "id": 8,
+    "name": "Sneaker Street Black",
+    "category": "zapatillas",
+    "price": 59990,
+    "oldPrice": 69990,
+    "colors": ["Negro", "Blanco"],
+    "sizes": ["39", "40", "41", "42", "43"],
+    "image": "https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=900&q=80",
+    "desc": "Diseño street con amortiguación y estética minimalista."
+  },
+  {
+    "id": 9,
+    "name": "Gorro Urban",
+    "category": "accesorios",
+    "price": 9990,
+    "colors": ["Negro", "Gris"],
+    "sizes": ["Única"],
+    "image": "https://images.unsplash.com/photo-1575428652377-a2d80e2277fc?auto=format&fit=crop&w=900&q=80",
+    "desc": "Gorro clásico para completar tu outfit."
+  },
+  {
+    "id": 10,
+    "name": "Mochila Street",
+    "category": "accesorios",
+    "price": 24990,
+    "colors": ["Negro"],
+    "sizes": ["Única"],
+    "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=900&q=80",
+    "desc": "Mochila urbana resistente y funcional."
+  }
+]

@@ -1,1 +1,1 @@
-Las imágenes del catálogo usan URLs de demostración de Unsplash. Puedes reemplazarlas por imágenes locales.
+La imagen local del producto id 1 es shakira.jpeg. Guarda las imágenes locales del catálogo en esta carpeta; las demás imágenes actuales usan URLs de demostración de Unsplash.

@@ -3,30 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
     <title>Producto | Jorlihan-Store</title>
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <div id="toast" class="toast"></div>
+
     <header class="site-header">
       <div class="topbar">
         🚚 Envío gratis sobre $60.000 · Cambios hasta 30 días
       </div>
       <div class="nav">
+        <button
+          class="icon-btn mobile-menu"
+          id="mobileMenuBtn"
+          aria-label="Abrir menú"
+        >
+          ☰
+        </button>
         <a class="brand" href="index.html">
           <img src="img/icono-jlh.jpg" alt="" class="brand-icon" />
           <span class="brand-name">JORLIHAN<span>Store</span></span>
         </a>
-        <nav>
+        <nav id="mainNav">
           <a href="index.html#catalogo">Tienda</a
           ><a href="index.html#ofertas">Ofertas</a>
         </nav>
         <div class="nav-actions">
+          <button class="icon-btn" id="searchBtn" aria-label="Buscar">
+            Buscar ⌕
+          </button>
           <button class="icon-btn" id="favoritesBtn">
             ♡ <b id="favCount">0</b></button
+          ><button class="icon-btn" id="loginBtn" aria-label="Cuenta">
+            Login ♙
+          </button
           ><button class="cart-btn" id="cartBtn">
             🛒 <span id="cartCount">0</span>
           </button>
         </div>
+      </div>
+      <div class="searchbar hidden" id="searchbar">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="Busca poleras, jeans, chaquetas..."
+        />
       </div>
     </header>
     <main class="product-page">
@@ -53,9 +76,63 @@
           </button>
         </div>
         <button class="btn btn-dark full" id="checkoutBtn">Ir a pagar</button>
+        <button class="btn full clear-cart-btn" type="button" id="clearCartBtn">
+          Vaciar carrito
+        </button>
       </div>
     </aside>
     <div class="overlay" id="overlay"></div>
+    <div class="modal" id="authModal">
+      <div class="modal-card">
+        <button class="modal-close" data-close="authModal">✕</button>
+        <div class="auth-tabs">
+          <button class="active" data-auth="login">Iniciar sesión</button
+          ><button data-auth="register">Crear cuenta</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+          <h2>Bienvenido</h2>
+          <input type="email" id="loginEmail" required placeholder="Correo" />
+          <input
+            type="password"
+            id="loginPassword"
+            required
+            placeholder="Contraseña"
+          />
+          <button class="btn btn-dark full">Iniciar sesión</button>
+        </form>
+        <form id="registerForm" class="auth-form hidden">
+          <h2>Crea tu cuenta</h2>
+          <input type="text" id="regName" required placeholder="Nombre" />
+          <input type="email" id="regEmail" required placeholder="Correo" />
+          <input
+            type="password"
+            id="regPassword"
+            minlength="6"
+            required
+            placeholder="Contraseña (mín. 6)"
+          />
+          <button class="btn btn-dark full">Registrarme</button>
+        </form>
+        <div
+          id="sessionStatus"
+          class="hidden"
+          style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; gap: 10px;"
+        >
+          <small id="sessionUserText"></small>
+          <button
+            type="button"
+            class="btn"
+            id="logoutBtn"
+            style="padding: 8px 12px; border: 1px solid #ddd; background: #fff;"
+          >
+            Cerrar sesión
+          </button>
+        </div>
+        <p class="demo-note">
+          Demo local: los datos se guardan solamente en este navegador.
+        </p>
+      </div>
+    </div>
     <div class="modal" id="checkoutModal">
       <div class="modal-card checkout-card">
         <button class="modal-close" data-close="checkoutModal">✕</button>
@@ -63,14 +140,7 @@
         <h2>Finalizar compra</h2>
         <div id="checkoutSummary"></div>
         <form id="checkoutForm">
-          <h3>Datos de entrega</h3>
-          <div class="two-col">
-            <input
-              required
-              id="buyerName"
-              placeholder="Nombre completo"
-            /><input required id="buyerPhone" placeholder="Teléfono" />
-          </div>
+          <h3>Modalidad de entrega</h3>
           <fieldset class="delivery-options">
             <legend>¿Cómo quieres recibir tu pedido?</legend>
             <label class="delivery-option">
@@ -93,14 +163,26 @@
               </span>
             </label>
           </fieldset>
+          <h3>Datos de entrega</h3>
+          <div class="two-col">
+            <input required id="buyerName" placeholder="Nombre completo" />
+            <input required id="buyerPhone" placeholder="Teléfono" />
+          </div>
           <div class="delivery-fields" id="deliveryFields">
             <input required id="buyerAddress" placeholder="Dirección" />
-            <input required id="buyerCity" placeholder="Comuna / ciudad" />
+            <div class="two-col">
+              <input required id="buyerCity" placeholder="Comuna / ciudad" />
+              <input required id="buyerEmail" type="email" placeholder="Correo" />
+            </div>
           </div>
           <p class="pickup-note hidden" id="pickupNote">
-            Te contactaremos para coordinar el retiro en tienda.
+            Te contactaremos por WhatsApp para coordinar el retiro.
           </p>
-          <input required id="buyerEmail" type="email" placeholder="Correo" />
+          <h3>Coordinación de pago</h3>
+          <select id="paymentMethod">
+            <option value="Transferencia bancaria">Transferencia bancaria</option>
+            <option value="Efectivo al coordinar">Efectivo al coordinar</option>
+          </select>
           <p class="security">
             Envía tu pedido por WhatsApp para coordinar la compra.
           </p>
@@ -108,6 +190,49 @@
         </form>
       </div>
     </div>
+    <div class="modal" id="favoritesModal">
+      <div class="modal-card">
+        <button class="modal-close" data-close="favoritesModal">✕</button>
+        <p class="eyebrow">TU LISTA</p>
+        <h2>Favoritos</h2>
+        <div id="favoriteItems" class="favorite-list"></div>
+      </div>
+    </div>
+    <footer>
+      <div>
+        <a class="brand" href="index.html">
+          <img src="img/icono-jlh.jpg" alt="" class="footer-brand-icon" />
+        </a>
+        <p class="footer-brand-text">Moda urbana con identidad.</p>
+      </div>
+      <div>
+        <h4>Ayuda</h4>
+        <a href="#">Despachos</a><a href="#">Cambios y devoluciones</a
+        ><a href="#">Preguntas frecuentes</a>
+      </div>
+      <div>
+        <h4>Contacto</h4>
+        <p>contacto@jorlihanstore.cl</p>
+        <p>+56 9 30987279</p>
+      </div>
+      <div>
+        <h4>Síguenos</h4>
+        <p>Instagram · TikTok · Facebook</p>
+      </div>
+    </footer>
+    <div class="copyright">
+      © 2026 JorlihanStore · Proyecto frontend HTML + CSS + JavaScript
+    </div>
+    <a
+      class="whatsapp-float"
+      href="https://wa.me/56930987279?text=Hola%20JorlihanStore,%20quiero%20consultar%20por%20un%20producto."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Contactar por WhatsApp"
+      title="Hablar por WhatsApp"
+    >
+      <i class="fa-brands fa-whatsapp whatsapp-icon"></i>
+    </a>
     <script src="js/app.js"></script>
   </body>
 </html>
